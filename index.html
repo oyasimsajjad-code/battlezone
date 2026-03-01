@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Battle Zone Elite | Oyasim Sajjad</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #00ff88; --secondary: #00d2ff; --bg: #050505;
+            --glass: rgba(255, 255, 255, 0.05); --border: rgba(255, 255, 255, 0.1); --gold: #ffd700;
+        }
+
+        html { scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
+        body {
+            margin: 0; background: var(--bg); color: white; font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top right, #0a2a1a, #050505); min-height: 100vh;
+        }
+
+        .ticker-wrap {
+            background: rgba(0, 255, 136, 0.1); border-bottom: 1px solid var(--primary);
+            padding: 10px 0; overflow: hidden; white-space: nowrap; position: sticky; top: 0; z-index: 1000; backdrop-filter: blur(10px);
+        }
+        .ticker-move {
+            display: inline-block; padding-left: 100%; animation: marquee 40s linear infinite;
+            font-weight: 500; font-size: 1.1rem; color: #fff;
+        }
+        @keyframes marquee { 0% { transform: translate(0, 0); } 100% { transform: translate(-100%, 0); } }
+
+        nav { padding: 20px 25px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
+        .logo-box { display: flex; align-items: baseline; gap: 10px; }
+        .logo { font-weight: 900; font-size: 1.6rem; letter-spacing: 2px; }
+        .p1 { color: var(--primary); } .p2 { color: var(--secondary); }
+        .designer { font-size: 0.75rem; color: var(--gold); font-weight: bold; opacity: 0.8; }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .card { background: var(--glass); border: 1px solid var(--border); border-radius: 20px; padding: 25px; backdrop-filter: blur(15px); margin-bottom: 20px; }
+        
+        /* Tactical Notes with Delete */
+        .saved-notes { max-height: 200px; overflow-y: auto; margin-bottom: 15px; }
+        .note-item { 
+            background: rgba(255,255,255,0.03); padding: 10px; border-radius: 8px; 
+            margin-bottom: 8px; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center;
+        }
+        .del-btn { color: #ff4d4d; cursor: pointer; padding: 5px; font-size: 1rem; }
+
+        .btn { background: var(--primary); color: #000; border: none; padding: 12px; border-radius: 10px; font-weight: 800; cursor: pointer; transition: 0.3s; }
+        .btn-pause { background: #ffaa00; }
+        .btn-reset { background: #ff4d4d; color: #fff; padding: 5px 10px; font-size: 0.7rem; border-radius: 5px; margin-left: 10px;}
+
+        .mission-item { display: flex; align-items: center; background: rgba(255,255,255,0.02); padding: 12px; border-radius: 12px; margin-bottom: 8px; }
+        
+        .tree-container { font-size: 80px; height: 100px; transition: 0.5s; display: flex; justify-content: center; align-items: center; }
+
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+        .cal-day { padding: 10px; text-align: center; background: rgba(255,255,255,0.03); border-radius: 8px; font-size: 0.8rem; }
+        .cal-day.today { background: var(--primary) !important; color: #000; font-weight: bold; }
+
+        .footer { text-align: center; padding: 50px 0; border-top: 1px solid var(--border); margin-top: 30px; }
+        .social-link { color: white; font-size: 24px; margin: 0 15px; }
+    </style>
+</head>
+<body>
+
+<div class="ticker-wrap">
+    <div class="ticker-move">
+        নিশ্চয়ই কষ্টের সাথেই স্বস্তি রয়েছে (৯৪:০৬) • মানুষ তাই পায় যার জন্য সে চেষ্টা করে (৫৩:৩৯) • আল্লাহ ধৈর্যশীলদের সাথে আছেন (০২:১৫৩) • তোমরা নিরাশ হয়ো না এবং দুঃখ করো না (০৩:১৩৯)
+    </div>
+</div>
+
+<nav>
+    <div class="logo-box">
+        <div class="logo"><span class="p1">BATTLE</span><span class="p2">ZONE</span></div>
+        <div class="designer">| DESIGNED BY OYASIM SAJJAD</div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="card" style="border-color: var(--gold); text-align: center;">
+        <h3 style="color: var(--gold);"><i class="fas fa-bullseye"></i> FINAL MISSION TARGET</h3>
+        <div id="countdown" style="font-size: 2.5rem; font-weight: 900; font-family: monospace; color: var(--gold);">00D : 00H : 00M : 00S</div>
+        <input type="datetime-local" id="targetDate" style="background:#111; border:1px solid var(--border); color:#fff; padding:8px; border-radius:8px; margin-top:10px;">
+        <button class="btn" onclick="saveTarget()" style="width:auto; padding: 8px 20px; background:var(--gold)">LOCK</button>
+    </div>
+
+    <div class="grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
+        
+        <div class="card">
+            <h3><i class="fas fa-file-signature"></i> Tactical Notes</h3>
+            <div class="saved-notes" id="savedNotesContainer"></div>
+            <textarea id="noteInput" style="width:100%; height:80px; background:transparent; border:1px solid var(--border); border-radius:10px; color:#fff; padding:10px;" placeholder="আজকের গুরুত্বপূর্ণ তথ্য লিখুন..."></textarea>
+            <button class="btn" style="margin-top:10px;" onclick="addNote()">SAVE INFO</button>
+        </div>
+
+        <div class="card">
+            <h3 style="display:flex; justify-content:space-between;">
+                <span><i class="fas fa-bolt"></i> Daily Missions</span>
+                <button class="btn-reset" onclick="resetMissions()">RESET</button>
+            </h3>
+            <div id="missionList">
+                <label class="mission-item"><input type="checkbox" class="task-check" onchange="calc()"> 5 Waqt Salah</label>
+                <label class="mission-item"><input type="checkbox" class="task-check" onchange="calc()"> 10+ Hours Study</label>
+                <label class="mission-item"><input type="checkbox" class="task-check" onchange="calc()"> 4 Subject Covered</label>
+                <label class="mission-item"><input type="checkbox" class="task-check" onchange="calc()"> Review & Correction</label>
+                <label class="mission-item"><input type="checkbox" class="task-check" onchange="calc()"> Phone < 1 Hour</label>
+                <label class="mission-item"><input type="checkbox" class="task-check" onchange="calc()"> No Obscenity</label>
+                <label class="mission-item"><input type="checkbox" class="task-check" onchange="calc()"> 6 Hours Sleep</label>
+            </div>
+            <div style="background:#111; height:8px; border-radius:10px; margin:15px 0; overflow:hidden;">
+                <div id="pBar" style="height:100%; width:0%; background:var(--primary); transition:1s;"></div>
+            </div>
+            <div id="rank" style="text-align:center; font-weight:bold; color:var(--gold);">Rank: Recruit</div>
+        </div>
+
+        <div class="card">
+            <h3><i class="fas fa-clock"></i> Focus Session</h3>
+            <div style="text-align:center;">
+                <div class="tree-container" id="treeEmoji">🌱</div>
+                <div id="timer" style="font-size: 3rem; font-weight: 900; font-family: monospace;">30:00</div>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn" id="ctrlBtn" onclick="toggleTimer()">START</button>
+                    <button class="btn" style="background:#222; color:#fff;" onclick="resetTimer()">RESET</button>
+                </div>
+                <input type="number" id="minSet" value="30" style="width:100%; margin-top:15px; background:#111; border:1px solid var(--border); color:#fff; text-align:center;">
+            </div>
+        </div>
+    </div>
+
+    <div class="grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-top: 20px;">
+        <div class="card"><h3>Efficiency Curve</h3><canvas id="growthChart" height="180"></canvas></div>
+        <div class="card"><h3 id="calMonth">CALENDAR</h3><div class="cal-grid" id="calGrid"></div></div>
+    </div>
+</div>
+
+<footer class="footer">
+    <h3>Oyasim Sajjad</h3>
+    <div style="margin: 20px 0;">
+        <a href="https://www.facebook.com/search/top?q=Oyasim%20Sajjad" class="social-link"><i class="fab fa-facebook-f"></i></a>
+        <a href="https://wa.me/8801681781362" class="social-link"><i class="fab fa-whatsapp"></i></a>
+        <a href="https://www.instagram.com/oyasim_sajjad_07" class="social-link"><i class="fab fa-instagram"></i></a>
+    </div>
+    <p>© 2026 Battle Zone Master Edition</p>
+</footer>
+
+<script>
+    // --- 1. Countdown ---
+    let target = localStorage.getItem('bz_target');
+    function saveTarget() { let v = document.getElementById('targetDate').value; if(v){ localStorage.setItem('bz_target', v); location.reload(); }}
+    setInterval(() => {
+        if(!target) return;
+        let d = new Date(target) - new Date();
+        if(d<0) return;
+        let days = Math.floor(d/86400000), h = Math.floor((d%86400000)/3600000), m = Math.floor((d%3600000)/60000), s = Math.floor((d%60000)/1000);
+        document.getElementById('countdown').innerText = `${days}D : ${h}H : ${m}M : ${s}S`;
+    }, 1000);
+
+    // --- 2. Tactical Notes (Save & Delete) ---
+    let notes = JSON.parse(localStorage.getItem('bz_saved_notes')) || [];
+    function renderNotes() {
+        const container = document.getElementById('savedNotesContainer');
+        container.innerHTML = notes.map((n, i) => `
+            <div class="note-item">
+                <span>${n}</span>
+                <i class="fas fa-trash del-btn" onclick="deleteNote(${i})"></i>
+            </div>
+        `).join('');
+    }
+    function addNote() {
+        let input = document.getElementById('noteInput');
+        if(input.value.trim()){ notes.push(input.value.trim()); localStorage.setItem('bz_saved_notes', JSON.stringify(notes)); input.value=''; renderNotes(); }
+    }
+    function deleteNote(i) { notes.splice(i, 1); localStorage.setItem('bz_saved_notes', JSON.stringify(notes)); renderNotes(); }
+
+    // --- 3. Focus Session (Pause/Resume & Tree) ---
+    let t_val, t_int, running=false, m_set;
+    function toggleTimer() {
+        const btn = document.getElementById('ctrlBtn');
+        if(!running) {
+            m_set = document.getElementById('minSet').value;
+            if(!t_val) t_val = m_set * 60;
+            running = true; btn.innerText = "PAUSE"; btn.classList.add('btn-pause');
+            t_int = setInterval(() => {
+                if(t_val <= 0) { clearInterval(t_int); alert("Mission Accomplished!"); resetTimer(); return; }
+                t_val--;
+                let m = Math.floor(t_val/60).toString().padStart(2,'0'), s = (t_val%60).toString().padStart(2,'0');
+                document.getElementById('timer').innerText = `${m}:${s}`;
+                // Auto Growing Tree
+                const stages = ["🌱", "🌿", "🌳", "🌳✨", "🌸🌳🌸"];
+                let progress = Math.floor(((m_set*60 - t_val) / (m_set*60)) * 4);
+                document.getElementById('treeEmoji').innerText = stages[progress];
+            }, 1000);
+        } else { clearInterval(t_int); running = false; btn.innerText = "RESUME"; btn.classList.remove('btn-pause'); }
+    }
+    function resetTimer() { clearInterval(t_int); running=false; t_val=null; document.getElementById('timer').innerText="30:00"; document.getElementById('treeEmoji').innerText="🌱"; document.getElementById('ctrlBtn').innerText="START"; }
+
+    // --- 4. Daily Missions (Reset & Efficiency) ---
+    let hist = JSON.parse(localStorage.getItem('bz_hist')) || [0,0,0,0,0,0,0];
+    function calc() {
+        const checks = document.querySelectorAll('.task-check');
+        const score = Math.round((Array.from(checks).filter(c => c.checked).length / checks.length) * 100);
+        document.getElementById('pBar').style.width = score + "%";
+        document.getElementById('rank').innerText = "Rank: " + (score >= 90 ? "Elite Commander" : "Recruit");
+        hist[(new Date().getDay() + 6) % 7] = score;
+        localStorage.setItem('bz_hist', JSON.stringify(hist));
+        renderChart();
+    }
+    function resetMissions() {
+        document.querySelectorAll('.task-check').forEach(c => c.checked = false);
+        hist = [0,0,0,0,0,0,0]; localStorage.setItem('bz_hist', JSON.stringify(hist));
+        calc();
+    }
+
+    let chart;
+    function renderChart() {
+        const ctx = document.getElementById('growthChart').getContext('2d');
+        if(chart) chart.destroy();
+        chart = new Chart(ctx, {
+            type: 'line',
+            data: { labels: ['M','T','W','T','F','S','S'], datasets: [{ data: hist, borderColor: '#00ff88', tension: 0.4, fill: true, backgroundColor: 'rgba(0,255,136,0.05)' }] },
+            options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100 } } }
+        });
+    }
+
+    window.onload = () => {
+        const now = new Date();
+        document.getElementById('calMonth').innerText = now.toLocaleString('default', { month: 'long' }).toUpperCase() + " " + now.getFullYear();
+        const grid = document.getElementById('calGrid');
+        const totalDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        for(let i=1; i<=totalDays; i++) {
+            const d = document.createElement('div');
+            d.className = (i === now.getDate()) ? 'cal-day today' : 'cal-day';
+            d.innerText = i; grid.appendChild(d);
+        }
+        renderNotes(); renderChart(); calc();
+    };
+</script>
+</body>
+</html>
